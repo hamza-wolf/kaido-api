@@ -1,13 +1,13 @@
 import axios from "axios";
 import * as cheerio from "cheerio";
-import { v1_base_url } from "../utils/base_v1.js";
+import { v3_base_url } from "../utils/base_v3.js";
 
-import { decryptSources_v1 } from "../parsers/decryptors/decrypt_v1.decryptor.js";
+import { decryptSources_v3 } from "../parsers/decryptors/decrypt_v3.decryptor.js";
 
 export async function extractServers(id) {
   try {
     const resp = await axios.get(
-      `https://${v1_base_url}/ajax/episode/servers?episodeId=${id}`
+      `https://${v3_base_url}/ajax/episode/servers?episodeId=${id}`
     );
     const $ = cheerio.load(resp.data.html);
     const serverData = [];
@@ -16,7 +16,12 @@ export async function extractServers(id) {
       const server_id = $(element).attr("data-server-id");
       const type = $(element).attr("data-type");
 
-      const serverName = $(element).find("a").text().trim();
+      let serverName = $(element).find("a").text().trim();
+
+      // Map names for backwards compatibility
+      if (serverName.toLowerCase() === "vidstreaming") serverName = "HD-1";
+      if (serverName.toLowerCase() === "vidcloud") serverName = "HD-2";
+
       serverData.push({
         type,
         data_id,
@@ -51,7 +56,7 @@ async function extractStreamingInfo(id, name, type) {
         `No matching server found for name: ${name}, type: ${type}`
       );
     }
-    const streamingLink = await decryptSources_v1(
+    const streamingLink = await decryptSources_v3(
       requestedServer[0].data_id,
       name,
       type
